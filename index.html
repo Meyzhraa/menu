@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Miro Barista Simulator - Latihan Resep Kafe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sage: #8FA889;
+            --sage-dark: #6D8767;
+            --butter: #FDF6D8;
+            --cream: #FFFDF7;
+            --pink: #F6D6D6;
+            --brown: #4A3B32;
+            --brown-light: #7A665A;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--butter);
+            color: var(--brown);
+            background-image: radial-gradient(#E6DCB8 1.5px, transparent 1.5px);
+            background-size: 20px 20px;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, .font-cute {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        .cozy-card {
+            background-color: var(--cream);
+            border: 2.5px solid #EADDC4;
+            border-radius: 22px;
+            box-shadow: 0 6px 0 #DFD0B4;
+        }
+
+        .cozy-btn {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border-bottom-width: 4px;
+        }
+
+        .cozy-btn:active {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+
+        /* Animasi Gelas & Layer */
+        @keyframes popIn {
+            0% { transform: scale(0.7) translateY(8px); opacity: 0; }
+            80% { transform: scale(1.05); }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        @keyframes floatBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+
+        @keyframes shakeCup {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-4deg); }
+            75% { transform: rotate(4deg); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .animate-float {
+            animation: floatBob 2.6s ease-in-out infinite;
+        }
+
+        .animate-shake {
+            animation: shakeCup 0.3s ease-in-out;
+        }
+
+        .cup-layer {
+            transition: height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+        }
+
+        /* Custom Scrollbar halus untuk tab & pill */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-2.5 sm:p-4 max-w-2xl mx-auto select-none">
+
+    <!-- HEADER BAR -->
+    <header class="cozy-card px-3.5 py-2.5 mb-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <div class="w-9 h-9 rounded-2xl bg-[#8FA889] text-white flex items-center justify-center text-xl shadow-inner">
+                🍵
+            </div>
+            <div>
+                <h1 class="font-cute font-bold text-base sm:text-lg leading-tight text-[#4A3B32]">Miro Barista Drill</h1>
+                <p class="text-[11px] font-semibold text-[#7A665A]" id="header-subtitle">Mode Latihan • Matcha Only</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Score & Streak -->
+            <div class="bg-[#FDF6D8] border border-[#E5D7B7] px-2.5 py-1 rounded-xl text-right">
+                <div class="text-[10px] font-bold text-[#8A7568] uppercase tracking-wider">Skor • Streak</div>
+                <div class="font-cute font-bold text-xs sm:text-sm text-[#4A3B32]">
+                    <span id="score-display">0</span> pts • 🔥<span id="streak-display">0</span>
+                </div>
+            </div>
+
+            <!-- Timer Badge (Only visible in Rush Mode) -->
+            <div id="timer-badge" class="hidden bg-[#F6D6D6] border border-[#E2B4B4] px-2.5 py-1 rounded-xl text-center min-w-[54px]">
+                <div class="text-[10px] font-bold text-[#9E4F4F] uppercase">Waktu</div>
+                <div class="font-cute font-bold text-xs sm:text-sm text-[#823232]" id="timer-display">90s</div>
+            </div>
+
+            <!-- Buku Resep Button -->
+            <button onclick="openRecipeBook()" class="cozy-btn bg-[#F4E3B2] border-[#D6BE7C] text-[#4A3B32] p-2 rounded-xl text-sm font-bold flex items-center gap-1" title="Buku Resep">
+                <span>📖</span>
+                <span class="hidden sm:inline text-xs">Resep</span>
+            </button>
+
+            <!-- Sound Toggle -->
+            <button onclick="toggleSound()" id="sound-btn" class="cozy-btn bg-white border-[#DFD0B4] text-[#4A3B32] p-2 rounded-xl text-sm" title="Suara">
+                🔊
+            </button>
+
+            <!-- Settings / Mode Menu -->
+            <button onclick="openStartModal()" class="cozy-btn bg-[#8FA889] border-[#6D8767] text-white p-2 rounded-xl text-sm" title="Ganti Mode">
+                ⚙️
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GAME AREA -->
+    <main class="flex-1 flex flex-col gap-2.5">
+
+        <!-- CUSTOMER ORDER CARD -->
+        <section class="cozy-card p-3 sm:p-4 relative overflow-hidden">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div id="customer-avatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#F6D6D6] border-2 border-[#E4B8B8] flex items-center justify-center text-2xl sm:text-3xl shrink-0 animate-float">
+                        🐰
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                            <span id="category-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E3EDE0] text-[#536E4D]">
+                                Matcha Picks
+                            </span>
+                            <span id="glass-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FDF6D8] border border-[#E5D7B7] text-[#6E5A4F]">
+                                🥛 Gelas Tinggi
+                            </span>
+                        </div>
+                        <h2 id="order-name" class="font-cute font-bold text-lg sm:text-xl text-[#4A3B32] leading-snug">
+                            Macadamia Matcha
+                        </h2>
+                        <p id="customer-quote" class="text-xs text-[#7A665A] italic mt-0.5">
+                            "Kak, bikinin Macadamia Matcha yang creamy ya!"
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Hint Button -->
+                <button onclick="showHint()" id="hint-btn" class="cozy-btn shrink-0 bg-[#FFF3CD] border-[#E0C579] text-[#6E5614] px-2.5 py-1.5 rounded-xl text-xs font-bold flex flex-col items-center">
+                    <span>💡 Hint</span>
+                    <span class="text-[9px] opacity-80" id="hint-sub">Cek Clue</span>
+                </button>
+            </div>
+
+            <!-- Hint Banner (Hidden by default) -->
+            <div id="hint-box" class="hidden mt-2.5 pt-2.5 border-t border-dashed border-[#DFD0B4] text-xs bg-[#FDF6D8]/70 p-2.5 rounded-xl text-[#5C493E]">
+                <span class="font-bold text-[#6D8767]">Clue Resep:</span> <span id="hint-text"></span>
+            </div>
+        </section>
+
+        <!-- VISUAL WORKSTATION (CUP + ADDED INGREDIENTS) -->
+        <section class="cozy-card p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-3 sm:gap-5">
+            <!-- Visual Cup Container -->
+            <div class="flex flex-col items-center justify-center shrink-0">
+                <div class="relative flex items-end justify-center h-40 w-32 bg-[#F7F1E3] rounded-2xl border-2 border-dashed border-[#DFD0B4] p-2">
+                    <!-- Garnish Floating Badge -->
+                    <div id="visual-garnish" class="hidden absolute -top-2.5 z-20 bg-white border border-[#DFD0B4] px-2 py-0.5 rounded-full text-[11px] font-bold shadow-sm animate-pop">
+                        ✨ Garnish
+                    </div>
+
+                    <!-- Dynamic Cup Shape -->
+                    <div id="visual-cup" class="relative w-20 h-32 border-[3px] border-[#8D7B6E] border-t-0 rounded-b-2xl bg-white/60 overflow-hidden flex flex-col-reverse shadow-inner transition-all duration-300">
+                        <!-- Layers injected dynamically here -->
+                        <div id="cup-layers-container" class="w-full h-full flex flex-col-reverse overflow-hidden"></div>
+                        
+                        <!-- Ice cubes overlay -->
+                        <div id="visual-ice" class="hidden absolute inset-0 pointer-events-none flex flex-wrap justify-center items-center gap-1 p-1.5 opacity-75">
+                            <div class="w-4 h-4 bg-white/80 border border-sky-200 rounded-md rotate-12"></div>
+                            <div class="w-4 h-4 bg-white/80 border border-sky-200 rounded-md -rotate-6"></div>
+                            <div class="w-4 h-4 bg-white/80 border border-sky-200 rounded-md rotate-45"></div>
+                            <div class="w-4 h-4 bg-white/80 border border-sky-200 rounded-md -rotate-12"></div>
+                        </div>
+                    </div>
+                </div>
+                <span id="cup-label" class="text-[11px] font-bold text-[#7A665A] mt-1.5">Gelas Tinggi</span>
+            </div>
+
+            <!-- Added Ingredients Tray -->
+            <div class="flex-1 w-full flex flex-col justify-between min-h-[145px]">
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-[#5C493E]">Bahan di Gelas (<span id="item-count">0</span>):</span>
+                        <button onclick="clearCup()" class="text-[11px] font-bold text-[#B85454] hover:underline">
+                            🗑️ Kosongkan Gelas
+                        </button>
+                    </div>
+                    <div id="added-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-[#F7F1E3]/80 rounded-xl border border-[#EADDC4] min-h-[76px] content-start">
+                        <span class="text-xs text-[#9C887B] italic m-auto">Pilih bahan & takaran dari stasiun di bawah...</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-2 mt-2.5">
+                    <button onclick="serveDrink()" class="cozy-btn flex-1 bg-[#8FA889] border-[#6D8767] text-white font-cute font-bold text-base py-2.5 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2">
+                        <span>🛎️</span>
+                        <span>Sajikan Minuman!</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- INGREDIENT STATION TABS & GRID -->
+        <section class="cozy-card p-3 flex-1 flex flex-col">
+            <!-- 4 Station Tabs -->
+            <div class="grid grid-cols-4 gap-1.5 mb-2.5 bg-[#F3E9D2] p-1.5 rounded-2xl">
+                <button onclick="switchTab('base')" id="tab-base" class="station-tab py-2 px-1 rounded-xl font-bold text-[11px] sm:text-xs bg-white text-[#4A3B32] shadow-sm transition">
+                    🍯 Base & Isian
+                </button>
+                <button onclick="switchTab('brew')" id="tab-brew" class="station-tab py-2 px-1 rounded-xl font-bold text-[11px] sm:text-xs text-[#7A665A] transition">
+                    🍵 Bubuk & Seduh
+                </button>
+                <button onclick="switchTab('liquid')" id="tab-liquid" class="station-tab py-2 px-1 rounded-xl font-bold text-[11px] sm:text-xs text-[#7A665A] transition">
+                    🥛 Susu & Cairan
+                </button>
+                <button onclick="switchTab('top')" id="tab-top" class="station-tab py-2 px-1 rounded-xl font-bold text-[11px] sm:text-xs text-[#7A665A] transition">
+                    ☁️ Foam & Top
+                </button>
+            </div>
+
+            <!-- Ingredient Buttons Grid -->
+            <div id="ingredients-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-0.5">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+    </main>
+
+    <!-- QUANTITY PICKER POPUP MODAL -->
+    <div id="qty-modal" class="hidden fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3">
+        <div class="cozy-card w-full max-w-md p-4 animate-pop">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <span id="qty-icon" class="text-2xl">🍵</span>
+                    <div>
+                        <h3 id="qty-title" class="font-cute font-bold text-lg text-[#4A3B32]">Barista Matcha</h3>
+                        <p id="qty-subtitle" class="text-xs text-[#7A665A]">Pilih takaran yang pas:</p>
+                    </div>
+                </div>
+                <button onclick="closeQtyModal()" class="w-8 h-8 rounded-full bg-[#F3E9D2] font-bold text-[#4A3B32]">✕</button>
+            </div>
+
+            <!-- Quick Preset Pills -->
+            <div id="qty-presets" class="grid grid-cols-3 sm:grid-cols-4 gap-2 my-3">
+                <!-- Preset buttons injected here -->
+            </div>
+
+            <!-- Custom Stepper -->
+            <div class="flex items-center justify-between bg-[#F7F1E3] p-2.5 rounded-2xl border border-[#EADDC4] mt-2">
+                <span class="text-xs font-bold text-[#5C493E]">Atau atur manual:</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="adjustCustomQty(-1)" class="cozy-btn w-9 h-9 rounded-xl bg-white border-[#DFD0B4] font-bold text-lg">-</button>
+                    <span id="custom-qty-val" class="font-cute font-bold text-base min-w-[64px] text-center">10 ml</span>
+                    <button onclick="adjustCustomQty(1)" class="cozy-btn w-9 h-9 rounded-xl bg-white border-[#DFD0B4] font-bold text-lg">+</button>
+                    <button onclick="confirmCustomQty()" class="cozy-btn bg-[#8FA889] border-[#6D8767] text-white px-3 py-2 rounded-xl font-bold text-xs">
+                        Tambah
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULT / GRADING MODAL -->
+    <div id="result-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-3">
+        <div class="cozy-card w-full max-w-md p-5 animate-pop text-center">
+            <div id="result-emoji" class="text-5xl mb-2">🎉</div>
+            <h2 id="result-title" class="font-cute font-bold text-2xl text-[#4A3B32]">PERFECT! 100%</h2>
+            <p id="result-subtitle" class="text-xs font-semibold text-[#7A665A] mt-0.5 mb-3">
+                Takaran pas banget, pelanggan senang!
+            </p>
+
+            <!-- Feedback Breakdown Box -->
+            <div id="result-breakdown" class="text-left bg-[#F7F1E3] border border-[#EADDC4] rounded-2xl p-3 mb-4 max-h-52 overflow-y-auto text-xs space-y-1.5">
+                <!-- Detailed items comparison -->
+            </div>
+
+            <div class="flex gap-2">
+                <button id="retry-btn" onclick="retryCurrentOrder()" class="hidden cozy-btn flex-1 bg-[#FFF3CD] border-[#E0C579] text-[#6E5614] font-cute font-bold py-3 rounded-2xl text-sm">
+                    🔄 Ulangi Menu Ini
+                </button>
+                <button onclick="nextOrder()" class="cozy-btn flex-1 bg-[#8FA889] border-[#6D8767] text-white font-cute font-bold py-3 rounded-2xl text-sm">
+                    Order Berikutnya ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- START / MODE SELECTOR MODAL -->
+    <div id="start-modal" class="fixed inset-0 z-50 bg-[#4A3B32]/60 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="cozy-card w-full max-w-md p-5 animate-pop">
+            <div class="text-center mb-4">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-3xl bg-[#8FA889] text-white text-3xl mb-2 shadow-md">
+                    🍵
+                </div>
+                <h2 class="font-cute font-bold text-2xl text-[#4A3B32]">Miro Barista Simulator</h2>
+                <p class="text-xs text-[#7A665A] mt-1">Pilih stasiun menu & mode latihan sebelum mulai shift!</p>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="mb-4">
+                <label class="block text-xs font-bold text-[#5C493E] mb-1.5 uppercase tracking-wider">1. Pilih Fokus Menu:</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="selectCategory('matcha')" id="cat-matcha" class="cat-choice p-3 rounded-2xl border-2 border-[#8FA889] bg-[#E8F0E6] text-left transition">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">🍵 Matcha Only</div>
+                        <div class="text-[10px] text-[#667862]">21 Menu Matcha & Collab</div>
+                    </button>
+                    <button onclick="selectCategory('coffee')" id="cat-coffee" class="cat-choice p-3 rounded-2xl border-2 border-[#EADDC4] bg-white text-left transition">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">☕ Coffee & Choco</div>
+                        <div class="text-[10px] text-[#7A665A]">11 Menu Kopi & Coklat</div>
+                    </button>
+                    <button onclick="selectCategory('tea')" id="cat-tea" class="cat-choice p-3 rounded-2xl border-2 border-[#EADDC4] bg-white text-left transition">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">🫖 Tea & Mocktail</div>
+                        <div class="text-[10px] text-[#7A665A]">10 Menu Teh & Segar</div>
+                    </button>
+                    <button onclick="selectCategory('all')" id="cat-all" class="cat-choice p-3 rounded-2xl border-2 border-[#EADDC4] bg-white text-left transition">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">🔥 All Menu</div>
+                        <div class="text-[10px] text-[#7A665A]">Campur Semua (42 Menu)</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Play Style Selection -->
+            <div class="mb-5">
+                <label class="block text-xs font-bold text-[#5C493E] mb-1.5 uppercase tracking-wider">2. Pilih Mode Main:</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="selectPlayMode('practice')" id="mode-practice" class="mode-choice p-2.5 rounded-2xl border-2 border-[#8FA889] bg-[#E8F0E6] text-center">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">🌱 Santai (Practice)</div>
+                        <div class="text-[10px] text-[#667862]">Tanpa timer • Ada Hint</div>
+                    </button>
+                    <button onclick="selectPlayMode('rush')" id="mode-rush" class="mode-choice p-2.5 rounded-2xl border-2 border-[#EADDC4] bg-white text-center">
+                        <div class="font-cute font-bold text-sm text-[#4A3B32]">⏱️ Rush Hour (90s)</div>
+                        <div class="text-[10px] text-[#7A665A]">Kejar skor & streak!</div>
+                    </button>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="cozy-btn w-full bg-[#8FA889] border-[#6D8767] text-white font-cute font-bold text-lg py-3 rounded-2xl shadow-md">
+                Mulai Shift Sekarang! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- RECIPE CHEAT SHEET MODAL -->
+    <div id="recipe-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="cozy-card w-full max-w-lg p-4 max-h-[85vh] flex flex-col animate-pop">
+            <div class="flex items-center justify-between pb-2.5 border-b border-[#EADDC4]">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📖</span>
+                    <h3 class="font-cute font-bold text-lg text-[#4A3B32]">Buku Saku Resep Barista</h3>
+                </div>
+                <button onclick="closeRecipeBook()" class="w-8 h-8 rounded-full bg-[#F3E9D2] font-bold text-[#4A3B32]">✕</button>
+            </div>
+
+            <!-- Search Bar inside Recipe Book -->
+            <div class="my-2.5">
+                <input type="text" id="recipe-search" oninput="renderRecipeBook()" placeholder="Cari nama minuman (misal: Ube, Macadamia, Kohi)..." class="w-full px-3 py-2 rounded-xl border border-[#DFD0B4] bg-white text-xs focus:outline-none focus:border-[#8FA889]">
+            </div>
+
+            <div id="recipe-list" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. AUDIO ENGINE (WEB AUDIO API - NO URLS)
+        // ==========================================
+        let soundEnabled = true;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type = 'sine', duration = 0.12, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function sfxPop() { playTone(520, 'sine', 0.09); }
+        function sfxRemove() { playTone(320, 'triangle', 0.09); }
+        function sfxSuccess() {
+            playTone(523.25, 'sine', 0.15, 0);
+            playTone(659.25, 'sine', 0.15, 0.09);
+            playTone(783.99, 'sine', 0.25, 0.18);
+        }
+        function sfxError() {
+            playTone(240, 'sawtooth', 0.16, 0);
+            playTone(190, 'sawtooth', 0.22, 0.12);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        // ==========================================
+        // 2. INGREDIENT DEFINITIONS & VISUALS
+        // ==========================================
+        const INGREDIENTS = {
+            // TAB 1: BASE & ISIAN
+            gula: { name: 'Gula Cair / Simple', unit: 'ml', tab: 'base', icon: '🍯', color: '#F7E7B4', layer: 'bottom', presets: [5, 10, 12, 15, 25], step: 1 },
+            brown_sugar: { name: 'Brown Sugar', unit: 'ml', tab: 'base', icon: '🤎', color: '#5C3A21', layer: 'bottom', presets: [7, 8, 10, 18], step: 1 },
+            skm: { name: 'SKM (Susu Kental)', unit: 'ml', tab: 'base', icon: '🥛', color: '#FFF4D6', layer: 'bottom', presets: [8, 15, 20], step: 1 },
+            krimer: { name: 'Krimer', unit: 'ml', tab: 'base', icon: '🤍', color: '#F5EFE0', layer: 'bottom', presets: [5, 20], step: 5 },
+            ube_jam: { name: 'Ube Jam', unit: 'g', tab: 'base', icon: '🍠', color: '#7D4E9E', layer: 'bottom', presets: [25, 30], step: 5 },
+            berry_jam: { name: 'Berry Jam', unit: 'g', tab: 'base', icon: '🍓', color: '#C93B5B', layer: 'bottom', presets: [30], step: 5 },
+            mango_jam: { name: 'Mango Jam', unit: 'g', tab: 'base', icon: '🥭', color: '#F59E0B', layer: 'bottom', presets: [30], step: 5 },
+            boba: { name: 'Boba Pearl', unit: 'g', tab: 'base', icon: '⚫', color: '#2B1E16', layer: 'bottom', presets: [20, 30], step: 5 },
+            white_boba: { name: 'White Pearl Boba', unit: 'g', tab: 'base', icon: '⚪', color: '#F0ECE1', layer: 'bottom', presets: [30], step: 5 },
+            mango_poppers: { name: 'Mango Poppers', unit: 'g', tab: 'base', icon: '🟠', color: '#FB923C', layer: 'bottom', presets: [30], step: 5 },
+            ogura: { name: 'Ogura (Kacang Merah)', unit: 'g', tab: 'base', icon: '🫘', color: '#6E2C36', layer: 'bottom', presets: [30], step: 5 },
+            oreo: { name: 'Oreo Crumbs', unit: 'g', tab: 'base', icon: '🍪', color: '#333333', layer: 'bottom', presets: [20], step: 5 },
+            warabi_mochi: { name: 'Watermelon Mochi', unit: 'g', tab: 'base', icon: '🍉', color: '#F472B6', layer: 'bottom', presets: [25], step: 5 },
+            earlgrey_syrup: { name: 'Earl Grey Syrup', unit: 'ml', tab: 'base', icon: '🍂', color: '#B47B44', layer: 'bottom', presets: [10, 20], step: 5 },
+            calamansi_syrup: { name: 'Calamansi Syrup', unit: 'pump', tab: 'base', icon: '🍋', color: '#D9F99D', layer: 'bottom', presets: [1, 2], step: 1 },
+            calamansi_ml: { name: 'Calamansi (ml)', unit: 'ml', tab: 'base', icon: '🍋', color: '#D9F99D', layer: 'bottom', presets: [10], step: 2 },
+            yoghurt_syrup: { name: 'Yoghurt Syrup', unit: 'pump', tab: 'base', icon: '🍶', color: '#F8FAFC', layer: 'bottom', presets: [2], step: 1 },
+            butterscotch: { name: 'Butterscotch Syrup', unit: 'ml', tab: 'base', icon: '🧈', color: '#D97706', layer: 'bottom', presets: [8, 22], step: 2 },
+            blue_lagoon: { name: 'Blue Lagoon Syrup', unit: 'ml', tab: 'base', icon: '🐬', color: '#0284C7', layer: 'bottom', presets: [15], step: 5 },
+            chai_syrup: { name: 'Chai Syrup', unit: 'ml', tab: 'base', icon: '🤎', color: '#92400E', layer: 'bottom', presets: [10], step: 5 },
+            watermelon_syrup: { name: 'Watermelon Syrup', unit: 'ml', tab: 'base', icon: '🍉', color: '#FB7185', layer: 'bottom', presets: [10], step: 5 },
+            bubuqu: { name: 'Bubuqu Powder', unit: 'ml', tab: 'base', icon: '🌸', color: '#FBCFE8', layer: 'bottom', presets: [5], step: 1 },
+            peach_syrup: { name: 'Peach Syrup', unit: 'ml', tab: 'base', icon: '🍑', color: '#FDBA74', layer: 'bottom', presets: [12], step: 2 },
+            fruit_syrup: { name: 'Lychee / Lemon Syrup', unit: 'pump', tab: 'base', icon: '🍹', color: '#FDE68A', layer: 'bottom', presets: [2], step: 1 },
+            yuzu_ottogi: { name: 'Yuzu Ottogi', unit: 'g', tab: 'base', icon: '🍊', color: '#FBBF24', layer: 'bottom', presets: [10, 12, 15], step: 1 },
+            yuzu_dripp: { name: 'Yuzu Dripp / Citrun', unit: 'ml', tab: 'base', icon: '🍋', color: '#FDE047', layer: 'bottom', presets: [10, 22], step: 2 },
+
+            // TAB 2: BUBUK & SEDUH
+            barista: { name: 'Barista Matcha', unit: 'g', tab: 'brew', icon: '🍵', color: '#4D7C0F', layer: 'top_liquid', presets: [1, 1.5, 2, 3, 3.5, 7], step: 0.5 },
+            sana: { name: 'Sana Matcha', unit: 'g', tab: 'brew', icon: '🌿', color: '#3F6212', layer: 'top_liquid', presets: [1, 1.2, 2, 5], step: 0.2 },
+            hiyori: { name: 'Hiyori Matcha', unit: 'g', tab: 'brew', icon: '🌸', color: '#65A30D', layer: 'top_liquid', presets: [3, 5], step: 1 },
+            kirei: { name: 'Kirei Matcha', unit: 'g', tab: 'brew', icon: '👑', color: '#4D7C0F', layer: 'top_liquid', presets: [5], step: 1 },
+            guest_matcha: { name: 'Guest Matcha', unit: 'g', tab: 'brew', icon: '🎌', color: '#65A30D', layer: 'top_liquid', presets: [3], step: 1 },
+            hojicha: { name: 'Hojicha Powder', unit: 'g', tab: 'brew', icon: '🍂', color: '#78350F', layer: 'top_liquid', presets: [4], step: 1 },
+            genmaicha: { name: 'Genmaicha Powder', unit: 'g', tab: 'brew', icon: '🌾', color: '#854D0E', layer: 'top_liquid', presets: [4], step: 1 },
+            earlgrey_pwd: { name: 'Earl Grey Powder', unit: 'g', tab: 'brew', icon: '🫖', color: '#9A3412', layer: 'top_liquid', presets: [3], step: 1 },
+            coklat_pwd: { name: 'Coklat Powder', unit: 'g', tab: 'brew', icon: '🍫', color: '#451A03', layer: 'bottom', presets: [3, 5, 6], step: 1 },
+            artisan_tea: { name: 'Teh Artisan (Daun)', unit: 'g', tab: 'brew', icon: '🌼', color: '#D97706', layer: 'middle', presets: [3], step: 1 },
+            japanese_tea: { name: 'Teh Jepang (Daun)', unit: 'g', tab: 'brew', icon: '🍃', color: '#A3E635', layer: 'middle', presets: [8], step: 1 },
+            konsentrat_teh: { name: 'Konsentrat Teh', unit: 'ml', tab: 'brew', icon: '🧋', color: '#B45309', layer: 'middle', presets: [110], step: 10 },
+            espresso: { name: 'Espresso', unit: 'ml', tab: 'brew', icon: '☕', color: '#3E2723', layer: 'top_liquid', presets: [30, 40], step: 10 },
+            air_80: { name: 'Air Panas 80°C', unit: 'ml', tab: 'brew', icon: '♨️', color: '#BAE6FD', layer: 'top_liquid', presets: [30, 40], step: 10 },
+            air_90: { name: 'Air Panas 90°C', unit: 'ml', tab: 'brew', icon: '🔥', color: '#FECACA', layer: 'top_liquid', presets: [10, 30, 40, 250, 300], step: 10 },
+            air_biasa: { name: 'Air Biasa / Mineral', unit: 'ml', tab: 'brew', icon: '💧', color: '#E0F2FE', layer: 'middle', presets: [65, 100, 120, 150], step: 5 },
+
+            // TAB 3: SUSU & CAIRAN
+            fresh_milk: { name: 'Fresh Milk', unit: 'ml', tab: 'liquid', icon: '🥛', color: '#FFFFFF', layer: 'middle', presets: [20, 80, 100, 110, 120, 150], step: 10 },
+            oat_milk: { name: 'Oatmilk', unit: 'ml', tab: 'liquid', icon: '🌾', color: '#F5F0E6', layer: 'middle', presets: [100], step: 10 },
+            soy_milk: { name: 'Soy Milk', unit: 'ml', tab: 'liquid', icon: '🫘', color: '#FAF3E0', layer: 'middle', presets: [80], step: 10 },
+            macadamia_milk: { name: 'Macadamia Milklab', unit: 'ml', tab: 'liquid', icon: '🌰', color: '#EFE5D1', layer: 'middle', presets: [40], step: 10 },
+            nipis_madu: { name: 'Nipis Madu', unit: 'ml', tab: 'liquid', icon: '🍋', color: '#FEF08A', layer: 'middle', presets: [50, 80, 100], step: 10 },
+            jungle_juice: { name: 'Jungle Juice', unit: 'ml', tab: 'liquid', icon: '🍍', color: '#FACC15', layer: 'middle', presets: [50, 100], step: 10 },
+            sparkling: { name: 'Sparkling Water', unit: 'ml', tab: 'liquid', icon: '🫧', color: '#F0F9FF', layer: 'middle', presets: [100], step: 10 },
+            bunga_telang: { name: 'Air Bunga Telang', unit: 'ml', tab: 'liquid', icon: '🦋', color: '#4F46E5', layer: 'top_liquid', presets: [30, 60], step: 10 },
+            rosella: { name: 'Seduh Bunga Rosella', unit: 'ml', tab: 'liquid', icon: '🌺', color: '#E11D48', layer: 'top_liquid', presets: [60], step: 10 },
+            hydro_coco: { name: 'Hydro Coco', unit: 'ml', tab: 'liquid', icon: '🥥', color: '#F8FAFC', layer: 'middle', presets: [150], step: 10 },
+
+            // TAB 4: FOAM & TOPPING
+            cold_foam: { name: 'Sea Salt Cold Foam', unit: 'porsi', tab: 'top', icon: '☁️', color: '#FFFBEB', layer: 'foam', presets: [1], step: 1 },
+            ube_foam: { name: 'Cloud Foam Ube', unit: 'g', tab: 'top', icon: '🟣', color: '#C084FC', layer: 'foam', presets: [40], step: 10 },
+            eco_whip: { name: 'Eco Whip Cream', unit: 'ml', tab: 'top', icon: '🍦', color: '#FFFDF9', layer: 'foam', presets: [10, 30], step: 10 },
+            grated_macadamia: { name: 'Grated Macadamia', unit: 'porsi', tab: 'top', icon: '🌰', color: '#D6B88D', layer: 'garnish', presets: [1], step: 1 },
+            matchathins: { name: 'Bubuk Matcha + Matchathins', unit: 'porsi', tab: 'top', icon: '🍪', color: '#65A30D', layer: 'garnish', presets: [1], step: 1 },
+            cinnamon_zest: { name: 'Cinnamon & Kulit Jeruk', unit: 'porsi', tab: 'top', icon: '🧡', color: '#EA580C', layer: 'garnish', presets: [1], step: 1 },
+            garnish_lemon: { name: 'Garnish Lemon', unit: 'porsi', tab: 'top', icon: '🍋', color: '#EAB308', layer: 'garnish', presets: [1], step: 1 }
+        };
+
+        // ==========================================
+        // 3. COMPLETE RECIPE DATABASE (42 MENUS)
+        // ==========================================
+        const RECIPES = [
+            // --- MATCHA (21 MENUS) ---
+            {
+                id: 'macadamia', name: 'Macadamia Matcha', category: 'matcha', badge: 'Signature Matcha', glass: 'Gelas Tinggi',
+                quote: 'Kak, bikinin Macadamia Matcha yang gurih & creamy ya!',
+                hint: 'Satu-satunya yang pakai Hiyori 3g + Sana 2g! Susunya Macadamia 40ml + Soy 80ml + Cold Foam.',
+                ingredients: { hiyori: 3, sana: 2, air_80: 40, gula: 10, macadamia_milk: 40, soy_milk: 80, cold_foam: 1, grated_macadamia: 1 }
+            },
+            {
+                id: 'matcha_ube', name: 'Matcha Ube', category: 'matcha', badge: 'Signature Matcha', glass: 'Gelas Tinggi',
+                quote: 'Mau Matcha Ube dong, jangan lupa biskuit matchathins di atasnya!',
+                hint: 'Bawah: Ube Jam 25g + Simple 5ml. Susu 80ml, Matcha 3+2+40, atasnya Ube Foam 40g + Matchathins.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, ube_jam: 25, gula: 5, fresh_milk: 80, ube_foam: 40, matchathins: 1 }
+            },
+            {
+                id: 'ceremonial_hiyori', name: 'Ceremonial Hiyori Latte', category: 'matcha', badge: 'Ceremonial (55k)', glass: 'Gelas Pendek',
+                quote: 'Ceremonial Hiyori Iced Latte satu ya kak!',
+                hint: 'Gelas Pendek! Hiyori tunggal 5g + Air 80°C 40ml + Gula 10ml + Fresh Milk 150ml.',
+                ingredients: { hiyori: 5, air_80: 40, gula: 10, fresh_milk: 150 }
+            },
+            {
+                id: 'ceremonial_sana', name: 'Ceremonial Sana Latte', category: 'matcha', badge: 'Ceremonial (38k)', glass: 'Gelas Pendek',
+                quote: 'Aku suka matcha yang bold, pesan Ceremonial Sana Latte ya.',
+                hint: 'Gelas Pendek! Sana tunggal 5g + Air 80°C 40ml + Gula 10ml + Fresh Milk 150ml.',
+                ingredients: { sana: 5, air_80: 40, gula: 10, fresh_milk: 150 }
+            },
+            {
+                id: 'ceremonial_kirei', name: 'Ceremonial Kirei Latte', category: 'matcha', badge: 'Ceremonial (75k)', glass: 'Gelas Pendek',
+                quote: 'Yang paling premium dong kak, Kirei Latte!',
+                hint: 'Gelas Pendek! Kirei tunggal 5g + Air 80°C 40ml + Gula 10ml + Fresh Milk 150ml.',
+                ingredients: { kirei: 5, air_80: 40, gula: 10, fresh_milk: 150 }
+            },
+            {
+                id: 'ceremonial_usucha', name: 'Ceremonial Hiyori Usucha', category: 'matcha', badge: 'Ceremonial Usucha', glass: 'Gelas Pendek',
+                quote: 'Mau Hiyori Usucha aja kak, tanpa susu dan tanpa gula ya.',
+                hint: 'Usucha tanpa susu/gula! Hiyori 5g + Air 80°C 40ml + Air Biasa 100ml.',
+                ingredients: { hiyori: 5, air_80: 40, air_biasa: 100 }
+            },
+            {
+                id: 'guest_latte', name: 'Guest Matcha Latte', category: 'matcha', badge: 'Seasonal Guest', glass: 'Gelas Tinggi',
+                quote: 'Cobain Seasonal Guest Matcha Latte-nya satu ya!',
+                hint: 'Guest Matcha 3g + Air 80°C 40ml + Gula 10ml + Fresh Milk 100ml.',
+                ingredients: { guest_matcha: 3, air_80: 40, gula: 10, fresh_milk: 100 }
+            },
+            {
+                id: 'guest_usucha', name: 'Guest Matcha Usucha', category: 'matcha', badge: 'Seasonal Guest', glass: 'Gelas Tinggi',
+                quote: 'Guest Matcha Usucha dong kak, pakai air saja.',
+                hint: 'Guest Matcha 3g + Air Biasa 120ml (tanpa susu/gula).',
+                ingredients: { guest_matcha: 3, air_biasa: 120 }
+            },
+            {
+                id: 'matcha_coffee', name: 'Matcha Coffee Latte', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Lagi ngantuk nih, pesen Matcha Coffee Latte satu!',
+                hint: 'Matcha 3g + 2g + Air 80°C 40ml + Espresso 30ml + Fresh Milk 80ml.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, espresso: 30, fresh_milk: 80 }
+            },
+            {
+                id: 'earlgrey_matcha', name: 'Earl Grey Matcha Latte', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Earl Grey Matcha Latte yang wangi bergamot ya kak!',
+                hint: 'Matcha 3g + 2g + Air 80°C 40ml + Earl Grey Syrup 20ml + Fresh Milk 110ml.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, earlgrey_syrup: 20, fresh_milk: 110 }
+            },
+            {
+                id: 'berry_matcha', name: 'Iced Berry Matcha Latte', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Bikinin Iced Berry Matcha Latte yang cantik layernya ya!',
+                hint: 'Matcha 3+2+40, Berry Jam 30g + Gula 10ml + Fresh Milk 80ml.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, berry_jam: 30, gula: 10, fresh_milk: 80 }
+            },
+            {
+                id: 'mango_matcha', name: 'Iced Mango Matcha Latte', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Iced Mango Matcha Latte satu kak!',
+                hint: 'Kembar sama Berry! Matcha 3+2+40, Mango Jam 30g + Gula 10ml + Fresh Milk 80ml.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, mango_jam: 30, gula: 10, fresh_milk: 80 }
+            },
+            {
+                id: 'fizzy_matcha', name: 'Iced Fizzy Matcha', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Panas banget di luar, mau Iced Fizzy Matcha yang seger!',
+                hint: 'Matcha ringan 2g + 1g + Air 80°C 40ml + Yuzu Ottogi 15g + Nipis Madu 100ml + Gula 5ml.',
+                ingredients: { barista: 2, sana: 1, air_80: 40, yuzu_ottogi: 15, nipis_madu: 100, gula: 5 }
+            },
+            {
+                id: 'kuromitsu_matcha', name: 'Kuromitsu Matcha', category: 'matcha', badge: 'Matcha Picks (40k)', glass: 'Gelas Tinggi',
+                quote: 'Kuromitsu Matcha pakai boba brown sugar ya kak!',
+                hint: 'Hati-hati suhu air! Matcha 3+2 pakai Air 90°C 40ml + Boba 30g + Brown Sugar 8ml + Susu 80ml.',
+                ingredients: { barista: 3, sana: 2, air_90: 40, boba: 30, brown_sugar: 8, fresh_milk: 80 }
+            },
+            {
+                id: 'matcha_ogura', name: 'Matcha Ogura', category: 'matcha', badge: 'Matcha Picks (40k)', glass: 'Gelas Tinggi',
+                quote: 'Pesan Matcha Ogura kacang merah satu dong kak!',
+                hint: 'Matcha 3+2+40 + Ogura 30g + Brown Sugar 7ml + SKM 8ml + Fresh Milk 80ml.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, ogura: 30, brown_sugar: 7, skm: 8, fresh_milk: 80 }
+            },
+            {
+                id: 'calamansi_poppers', name: 'Matcha Calamansi Poppers', category: 'matcha', badge: 'Matcha Picks (40k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Matcha Calamansi Poppers yang meletus di mulut!',
+                hint: 'Matcha 3+2+40 + Mango Poppers 30g + Nipis Madu 80ml + Calamansi Syrup 2 pump.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, mango_poppers: 30, nipis_madu: 80, calamansi_syrup: 2 }
+            },
+            {
+                id: 'orange_yoghurt', name: 'Orange Matcha Yoghurt', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Orange Matcha Yoghurt satu ya kak!',
+                hint: 'Matcha 3+2+40 + White Pearl Boba 30g + Nipis Madu 50ml + Jungle Juice 50ml + Yoghurt 2 pump.',
+                ingredients: { barista: 3, sana: 2, air_80: 40, white_boba: 30, nipis_madu: 50, jungle_juice: 50, yoghurt_syrup: 2 }
+            },
+            {
+                id: 'chokoreto_matcha', name: 'Chokoreto Matcha', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Chokoreto Matcha yang nyoklat banget di bawahnya ya!',
+                hint: 'Barista tunggal 7g + Air 80°C 40ml + Susu 80ml. Aduk bawah: Coklat 3g + SKM 20ml + Air 90°C 10ml.',
+                ingredients: { barista: 7, air_80: 40, fresh_milk: 80, coklat_pwd: 3, skm: 20, air_90: 10 }
+            },
+            {
+                id: 'cookies_cream', name: 'Matcha Cookies & Cream', category: 'matcha', badge: 'Matcha Picks (40k)', glass: 'Gelas Tinggi',
+                quote: 'Pesan Matcha Cookies & Cream kesukaanku!',
+                hint: 'Matcha 3+2+40 + Susu 80ml. Aduk bawah: Oreo 20g + SKM 15ml + Susu (aduk) 20ml (Total Susu 100ml).',
+                ingredients: { barista: 3, sana: 2, air_80: 40, fresh_milk: 100, oreo: 20, skm: 15 }
+            },
+            {
+                id: 'coco_matcha', name: 'Coco Matcha', category: 'matcha', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Coco Matcha pakai air kelapa yang seger!',
+                hint: 'Tanpa air panas! Barista 1g + Sana 1g + Fresh Milk 20ml + Eco Whip 10ml + Hydro Coco 150ml.',
+                ingredients: { barista: 1, sana: 1, fresh_milk: 20, eco_whip: 10, hydro_coco: 150 }
+            },
+            {
+                id: 'lylac_bonnie', name: 'Lylac Bonnie (Collab)', category: 'matcha', badge: 'Miro x Shane Tiara', glass: 'Gelas Tinggi',
+                quote: 'Menu collab ungu Lylac Bonnie satu ya kak!',
+                hint: 'Barista 3.5g + Sana 2g + Air 80°C 40ml + Oatmilk 100ml + Bunga Telang 30ml + Chai Syrup 10ml.',
+                ingredients: { barista: 3.5, sana: 2, air_80: 40, oat_milk: 100, bunga_telang: 30, chai_syrup: 10 }
+            },
+            {
+                id: 'pink_tygress', name: 'Pink Tygress (Collab)', category: 'matcha', badge: 'Miro x Shane Tiara', glass: 'Gelas Tinggi',
+                quote: 'Pesan Pink Tygress yang ada warabi mochi semangkanya!',
+                hint: 'Barista 1.5g + Sana 1.2g + Air 80°C 40ml + Watermelon Syrup 10ml + Bubuqu 5ml + Air Biasa 100ml + Mochi 25g.',
+                ingredients: { barista: 1.5, sana: 1.2, air_80: 40, watermelon_syrup: 10, bubuqu: 5, air_biasa: 100, warabi_mochi: 25 }
+            },
+            {
+                id: 'xyan_vyxxyen', name: 'Xyan Vyxxyen (Collab)', category: 'matcha', badge: 'Miro x Shane Tiara', glass: 'Gelas Tinggi',
+                quote: 'Mau Xyan Vyxxyen yang biru segar dong kak!',
+                hint: 'Barista 2g + Sana 1g + Air 80°C 40ml + Nipis Madu 100ml + Blue Lagoon 15ml + Yuzu Ottogi 10g.',
+                ingredients: { barista: 2, sana: 1, air_80: 40, nipis_madu: 100, blue_lagoon: 15, yuzu_ottogi: 10 }
+            },
+
+            // --- TEA & MOCKTAILS (10 MENUS) ---
+            {
+                id: 'hojicha_latte', name: 'Hojicha Latte', category: 'tea', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Hojicha Latte yang wangi roasted green tea!',
+                hint: 'Hojicha Powder 4g + Air 90°C 40ml + Gula 10ml + Fresh Milk 100ml.',
+                ingredients: { hojicha: 4, air_90: 40, gula: 10, fresh_milk: 100 }
+            },
+            {
+                id: 'genmaicha_latte', name: 'Genmaicha Latte', category: 'tea', badge: 'Matcha Picks (38k)', glass: 'Gelas Tinggi',
+                quote: 'Genmaicha Latte satu ya kak, yang ada aroma beras panggangnya.',
+                hint: 'Kembar sama Hojicha! Genmaicha Powder 4g + Air 90°C 40ml + Gula 10ml + Fresh Milk 100ml.',
+                ingredients: { genmaicha: 4, air_90: 40, gula: 10, fresh_milk: 100 }
+            },
+            {
+                id: 'earlgrey_hojicha', name: 'Earl Grey Hojicha Latte', category: 'tea', badge: 'Tea Latte', glass: 'Gelas Tinggi',
+                quote: 'Pesan Earl Grey Hojicha Latte satu ya!',
+                hint: 'Hojicha 4g + Air 90°C 40ml + Earl Grey Syrup 20ml + Fresh Milk 100ml.',
+                ingredients: { hojicha: 4, air_90: 40, earlgrey_syrup: 20, fresh_milk: 100 }
+            },
+            {
+                id: 'earlgrey_latte', name: 'Earl Grey Latte', category: 'tea', badge: 'Mocktail & Others (35k)', glass: 'Gelas Tinggi',
+                quote: 'Earl Grey Latte yang pakai boba brown sugar ya kak!',
+                hint: 'Pakai bubuk Earl Grey 3g + Air 80°C 30ml + Earl Grey Syrup 10ml + Boba 20g + Susu 100ml.',
+                ingredients: { earlgrey_pwd: 3, air_80: 30, earlgrey_syrup: 10, boba: 20, fresh_milk: 100 }
+            },
+            {
+                id: 'kuromitsu_hojicha', name: 'Kuromitsu Hojicha', category: 'tea', badge: 'Matcha Picks (40k)', glass: 'Gelas Tinggi',
+                quote: 'Kuromitsu Hojicha pakai boba satu ya!',
+                hint: 'Hojicha 4g + Air 90°C 40ml + Boba 30g + Brown Sugar 8ml + Fresh Milk 80ml.',
+                ingredients: { hojicha: 4, air_90: 40, boba: 30, brown_sugar: 8, fresh_milk: 80 }
+            },
+            {
+                id: 'miros_magic', name: "Miro's Magic", category: 'tea', badge: 'Mocktail Signature (37k)', glass: 'Gelas Tinggi Gede',
+                quote: "Bikinin Miro's Magic yang warnanya ungu-kuning cantik!",
+                hint: 'Gelas Tinggi Gede! Mango Poppers 30g + Calamansi 2 pump + Jungle Juice 100ml + Bunga Telang 60ml.',
+                ingredients: { mango_poppers: 30, calamansi_syrup: 2, jungle_juice: 100, bunga_telang: 60 }
+            },
+            {
+                id: 'sunrise_mango', name: 'Sunrise Mango Hibiscus', category: 'tea', badge: 'Mocktail Signature (37k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Sunrise Mango Hibiscus yang seger asam manis!',
+                hint: 'Seduh Rosella 60ml + Mango Jam 30g + Gula 5ml + Yoghurt 2 pump + Air Biasa 65ml.',
+                ingredients: { rosella: 60, mango_jam: 30, gula: 5, yoghurt_syrup: 2, air_biasa: 65 }
+            },
+            {
+                id: 'fruit_tea', name: 'Iced Lychee / Lemon Tea', category: 'tea', badge: 'Fruit Tea (28k)', glass: 'Gelas Tinggi',
+                quote: 'Iced Lychee Tea satu ya kak, di-shake segar!',
+                hint: 'Simpel banget: Konsentrat Teh 110ml + Lychee/Lemon Syrup 2 pump.',
+                ingredients: { konsentrat_teh: 110, fruit_syrup: 2 }
+            },
+            {
+                id: 'artisan_tea', name: 'Artisan Tea (Kamu Raben / Yuzora)', category: 'tea', badge: 'Artisan Tea (28k)', glass: 'Gelas Tinggi',
+                quote: 'Mau seduhan Artisan Tea Kamu Raben satu ya kak!',
+                hint: 'Angka kembar 3 & 300! Teh Artisan 3g + Air Panas 90°C 300ml.',
+                ingredients: { artisan_tea: 3, air_90: 300 }
+            },
+            {
+                id: 'yuzu_japanese_tea', name: 'Yuzu Sencha / Genmaicha', category: 'tea', badge: 'Japanese Tea (28k)', glass: 'Gelas Tinggi',
+                quote: 'Pesan Yuzu Sencha yang wangi jeruk yuzu ya kak!',
+                hint: 'Teh Jepang 8g + Air 90°C 250ml + Yuzu Dripp 10ml + Yuzu Citrun 22ml.',
+                ingredients: { japanese_tea: 8, air_90: 250, yuzu_dripp: 10, yuzu_citrun: 22 }
+            },
+
+            // --- COFFEE & CHOCOLATE (11 MENUS) ---
+            {
+                id: 'americano', name: 'Americano', category: 'coffee', badge: 'Coffee (30k)', glass: 'Gelas Tinggi',
+                quote: 'Iced Americano standar satu ya kak.',
+                hint: 'Espresso 40ml + Air Biasa 150ml.',
+                ingredients: { espresso: 40, air_biasa: 150 }
+            },
+            {
+                id: 'cappuccino', name: 'Cappuccino / Coffee Latte', category: 'coffee', badge: 'Coffee (37k)', glass: 'Gelas Tinggi',
+                quote: 'Iced Cappuccino satu ya kak!',
+                hint: 'Espresso 40ml + Fresh Milk 120ml.',
+                ingredients: { espresso: 40, fresh_milk: 120 }
+            },
+            {
+                id: 'miros_coffee', name: "Miro's Ice Coffee", category: 'coffee', badge: 'Signature Coffee (30k)', glass: 'Gelas Tinggi',
+                quote: "Es kopi susu andalan di sini dong, Miro's Ice Coffee!",
+                hint: 'Espresso 40ml + Fresh Milk 120ml + Gula Aren (Brown Sugar) 18ml + Krimer 20ml.',
+                ingredients: { espresso: 40, fresh_milk: 120, brown_sugar: 18, krimer: 20 }
+            },
+            {
+                id: 'butterscotch', name: 'Butterscotch Latte', category: 'coffee', badge: 'Friend Fav Coffee (38k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Butterscotch Latte yang manis gurih!',
+                hint: 'Espresso 40ml + Fresh Milk 120ml + Butterscotch Syrup 22ml.',
+                ingredients: { espresso: 40, fresh_milk: 120, butterscotch: 22 }
+            },
+            {
+                id: 'moccacino_hot', name: 'Moccacino Hot', category: 'coffee', badge: 'Coffee (37k)', glass: 'Gelas Pendek',
+                quote: 'Moccacino hangat satu ya kak!',
+                hint: 'Coklat Powder 5g + Espresso 30ml + Gula 12ml.',
+                ingredients: { coklat_pwd: 5, espresso: 30, gula: 12 }
+            },
+            {
+                id: 'moccacino_ice', name: 'Moccacino Ice', category: 'coffee', badge: 'Coffee (37k)', glass: 'Gelas Tinggi',
+                quote: 'Moccacino dingin pakai susu satu ya!',
+                hint: 'Coklat Powder 6g + Espresso 30ml + Gula 12ml + Fresh Milk 120ml.',
+                ingredients: { coklat_pwd: 6, espresso: 30, gula: 12, fresh_milk: 120 }
+            },
+            {
+                id: 'orange_honey', name: 'Orange Honey Americano', category: 'coffee', badge: 'Fruity Coffee (40k)', glass: 'Gelas Tinggi',
+                quote: 'Orange Honey Americano yang seger pakai garnish lemon!',
+                hint: 'Espresso 30ml + Madu (Gula) 25ml + Jungle Juice 50ml + Nipis Madu 50ml + Garnish Lemon.',
+                ingredients: { espresso: 30, gula: 25, jungle_juice: 50, nipis_madu: 50, garnish_lemon: 1 }
+            },
+            {
+                id: 'yuzu_kohi', name: 'Yuzu Kohi', category: 'coffee', badge: 'Friend Fav Coffee (40k)', glass: 'Gelas Tinggi',
+                quote: 'Kopi soda jeruk Jepang Yuzu Kohi satu ya kak!',
+                hint: 'Espresso 30ml + Sparkling 100ml + Yuzu Ottogi 12g + Yuzu Dripp 10ml + Calamansi 10ml + Peach 12ml.',
+                ingredients: { espresso: 30, sparkling: 100, yuzu_ottogi: 12, yuzu_dripp: 10, calamansi_ml: 10, peach_syrup: 12 }
+            },
+            {
+                id: 'raichi_kohi', name: 'Raichi Kohi', category: 'coffee', badge: 'Signature Coffee (40k)', glass: 'Gelas Tinggi',
+                quote: 'Pesan Raichi Kohi yang ada whip cream dan kayu manisnya!',
+                hint: 'Espresso 30ml + Air 100ml + Lychee Syrup 2 pump + Eco Whip 30ml + Garnish Cinnamon & Zest.',
+                ingredients: { espresso: 30, air_biasa: 100, fruit_syrup: 2, eco_whip: 30, cinnamon_zest: 1 }
+            },
+            {
+                id: 'ice_coklat', name: 'Ice Chocolate Latte', category: 'coffee', badge: 'Non-Coffee (35k)', glass: 'Gelas Tinggi',
+                quote: 'Mau Ice Coklat yang di-shake creamy ya kak!',
+                hint: 'Coklat Powder 6g + SKM 15ml + Air 90°C 30ml + Fresh Milk 120ml.',
+                ingredients: { coklat_pwd: 6, skm: 15, air_90: 30, fresh_milk: 120 }
+            },
+            {
+                id: 'hot_coklat', name: 'Hot Chocolate Latte', category: 'coffee', badge: 'Non-Coffee (35k)', glass: 'Gelas Pendek',
+                quote: 'Hot Coklat hangat satu ya kak!',
+                hint: 'Coklat Powder 5g + SKM 8ml + Krimer 5ml + Air 90°C 30ml.',
+                ingredients: { coklat_pwd: 5, skm: 8, krimer: 5, air_90: 30 }
+            }
+        ];
+
+        // Alias fix for yuzu_citrun inside Yuzu Japanese Tea
+        INGREDIENTS.yuzu_citrun = { name: 'Yuzu Citrun', unit: 'ml', tab: 'base', icon: '🍋', color: '#FEF08A', layer: 'bottom', presets: [22], step: 2 };
+
+        // ==========================================
+        // 4. GAME STATE & CONTROLLER
+        // ==========================================
+        const AVATARS = ['🐰', '🐻', '🐱', '🦊', '🐼', '🐨', '🐸', '🐥', '🐶', '🐹'];
+        let selectedCategory = 'matcha';
+        let selectedPlayMode = 'practice';
+        let currentTab = 'base';
+        let currentOrder = null;
+        let lastOrderId = null;
+        let cupContents = {}; // { ingredientId: amount }
+        let score = 0;
+        let streak = 0;
+        let timerInterval = null;
+        let timeLeft = 90;
+
+        // Active modal ingredient picker state
+        let activeIngId = null;
+        let activeCustomVal = 10;
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-choice').forEach(el => {
+                el.classList.remove('border-[#8FA889]', 'bg-[#E8F0E6]');
+                el.classList.add('border-[#EADDC4]', 'bg-white');
+            });
+            const active = document.getElementById(`cat-${cat}`);
+            active.classList.remove('border-[#EADDC4]', 'bg-white');
+            active.classList.add('border-[#8FA889]', 'bg-[#E8F0E6]');
+            sfxPop();
+        }
+
+        function selectPlayMode(mode) {
+            selectedPlayMode = mode;
+            document.querySelectorAll('.mode-choice').forEach(el => {
+                el.classList.remove('border-[#8FA889]', 'bg-[#E8F0E6]');
+                el.classList.add('border-[#EADDC4]', 'bg-white');
+            });
+            const active = document.getElementById(`mode-${mode}`);
+            active.classList.remove('border-[#EADDC4]', 'bg-white');
+            active.classList.add('border-[#8FA889]', 'bg-[#E8F0E6]');
+            sfxPop();
+        }
+
+        function openStartModal() {
+            clearInterval(timerInterval);
+            document.getElementById('start-modal').classList.remove('hidden');
+        }
+
+        function startGame() {
+            document.getElementById('start-modal').classList.add('hidden');
+            score = 0;
+            streak = 0;
+            updateStats();
+
+            const catNames = {
+                matcha: 'Matcha Only',
+                coffee: 'Coffee & Choco',
+                tea: 'Tea & Mocktail',
+                all: 'All Menu (Rush)'
+            };
+            const modeLabel = selectedPlayMode === 'practice' ? 'Mode Santai' : 'Rush Hour';
+            document.getElementById('header-subtitle').textContent = `${modeLabel} • ${catNames[selectedCategory]}`;
+
+            // Setup timer & hint visibility
+            clearInterval(timerInterval);
+            const timerBadge = document.getElementById('timer-badge');
+            const hintBtn = document.getElementById('hint-btn');
+
+            if (selectedPlayMode === 'rush') {
+                timeLeft = 90;
+                timerBadge.classList.remove('hidden');
+                hintBtn.classList.add('opacity-50');
+                document.getElementById('hint-sub').textContent = '-50 pts';
+                updateTimerDisplay();
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        endRushSession();
+                    }
+                }, 1000);
+            } else {
+                timerBadge.classList.add('hidden');
+                hintBtn.classList.remove('opacity-50');
+                document.getElementById('hint-sub').textContent = 'Gratis';
+            }
+
+            switchTab('base');
+            nextOrder();
+        }
+
+        function updateTimerDisplay() {
+            const el = document.getElementById('timer-display');
+            el.textContent = `${timeLeft}s`;
+            if (timeLeft <= 15) el.classList.add('animate-pulse');
+            else el.classList.remove('animate-pulse');
+        }
+
+        function endRushSession() {
+            sfxSuccess();
+            document.getElementById('result-emoji').textContent = '⏰';
+            document.getElementById('result-title').textContent = 'WAKTU SHIFT HABIS!';
+            document.getElementById('result-subtitle').textContent = `Total Skor Akhir Kamu: ${score} Poin (Streak Terbaik: ${streak})`;
+            document.getElementById('result-breakdown').innerHTML = `
+                <div class="text-center py-3">
+                    <p class="font-bold text-sm text-[#4A3B32] mb-1">Kerja bagus, Barista! 🎉</p>
+                    <p class="text-[#7A665A]">Kamu siap menghadapi jam sibuk di kafe. Klik tombol di bawah untuk main lagi atau ganti kategori menu.</p>
+                </div>
+            `;
+            document.getElementById('retry-btn').classList.add('hidden');
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        function nextOrder() {
+            document.getElementById('result-modal').classList.add('hidden');
+            if (selectedPlayMode === 'rush' && timeLeft <= 0) {
+                openStartModal();
+                return;
+            }
+
+            let pool = RECIPES;
+            if (selectedCategory !== 'all') {
+                pool = RECIPES.filter(r => r.category === selectedCategory);
+            }
+
+            // Avoid immediate repeat
+            let candidates = pool.filter(r => r.id !== lastOrderId);
+            if (candidates.length === 0) candidates = pool;
+
+            currentOrder = candidates[Math.floor(Math.random() * candidates.length)];
+            lastOrderId = currentOrder.id;
+
+            loadOrderUI(currentOrder);
+        }
+
+        function retryCurrentOrder() {
+            document.getElementById('result-modal').classList.add('hidden');
+            loadOrderUI(currentOrder);
+        }
+
+        function loadOrderUI(order) {
+            cupContents = {};
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('customer-avatar').textContent = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+            document.getElementById('category-badge').textContent = order.badge;
+            document.getElementById('glass-badge').textContent = `🥛 ${order.glass}`;
+            document.getElementById('order-name').textContent = order.name;
+            document.getElementById('customer-quote').textContent = `"${order.quote}"`;
+            document.getElementById('hint-text').textContent = order.hint;
+
+            // Adjust visual cup proportions based on glass type
+            const cupEl = document.getElementById('visual-cup');
+            document.getElementById('cup-label').textContent = order.glass;
+            if (order.glass === 'Gelas Pendek') {
+                cupEl.className = 'relative w-24 h-24 border-[3px] border-[#8D7B6E] border-t-0 rounded-b-2xl bg-white/60 overflow-hidden flex flex-col-reverse shadow-inner transition-all duration-300';
+            } else if (order.glass === 'Gelas Tinggi Gede') {
+                cupEl.className = 'relative w-24 h-36 border-[3px] border-[#8D7B6E] border-t-0 rounded-b-2xl bg-white/60 overflow-hidden flex flex-col-reverse shadow-inner transition-all duration-300';
+            } else {
+                cupEl.className = 'relative w-20 h-32 border-[3px] border-[#8D7B6E] border-t-0 rounded-b-2xl bg-white/60 overflow-hidden flex flex-col-reverse shadow-inner transition-all duration-300';
+            }
+
+            renderCup();
+        }
+
+        function showHint() {
+            const box = document.getElementById('hint-box');
+            if (box.classList.contains('hidden')) {
+                box.classList.remove('hidden');
+                if (selectedPlayMode === 'rush') {
+                    score = Math.max(0, score - 50);
+                    updateStats();
+                }
+                sfxPop();
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // 5. STATION TABS & INGREDIENT PICKER
+        // ==========================================
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.station-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-[#4A3B32]', 'shadow-sm');
+                btn.classList.add('text-[#7A665A]');
+            });
+            const activeBtn = document.getElementById(`tab-${tab}`);
+            activeBtn.classList.remove('text-[#7A665A]');
+            activeBtn.classList.add('bg-white', 'text-[#4A3B32]', 'shadow-sm');
+
+            const grid = document.getElementById('ingredients-grid');
+            grid.innerHTML = '';
+
+            Object.entries(INGREDIENTS).forEach(([id, item]) => {
+                if (item.tab !== tab) return;
+                const currentAmt = cupContents[id] || 0;
+                const badgeHtml = currentAmt > 0
+                    ? `<span class="ml-auto bg-[#8FA889] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">${currentAmt}${item.unit}</span>`
+                    : '';
+
+                const btn = document.createElement('button');
+                btn.onclick = () => openQtyModal(id);
+                btn.className = `cozy-btn flex items-center gap-2 p-2.5 rounded-2xl border text-left ${
+                    currentAmt > 0 ? 'bg-[#EDF4EB] border-[#8FA889]' : 'bg-white border-[#EADDC4]'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-lg shrink-0">${item.icon}</span>
+                    <span class="font-bold text-xs text-[#4A3B32] leading-tight line-clamp-2">${item.name}</span>
+                    ${badgeHtml}
+                `;
+                grid.appendChild(btn);
+            });
+        }
+
+        function openQtyModal(ingId) {
+            activeIngId = ingId;
+            const item = INGREDIENTS[ingId];
+            document.getElementById('qty-icon').textContent = item.icon;
+            document.getElementById('qty-title').textContent = item.name;
+            document.getElementById('qty-subtitle').textContent = `Satuan: ${item.unit} • Pilih takaran resep`;
+
+            activeCustomVal = cupContents[ingId] || item.presets[0];
+            updateCustomQtyDisplay();
+
+            const presetsContainer = document.getElementById('qty-presets');
+            presetsContainer.innerHTML = '';
+            item.presets.forEach(val => {
+                const pBtn = document.createElement('button');
+                pBtn.onclick = () => applyIngredient(ingId, val);
+                pBtn.className = 'cozy-btn bg-[#FDF6D8] hover:bg-[#F7E9B4] border-[#E0CE94] text-[#4A3B32] font-cute font-bold py-2.5 px-2 rounded-xl text-sm';
+                pBtn.textContent = `${val} ${item.unit}`;
+                presetsContainer.appendChild(pBtn);
+            });
+
+            document.getElementById('qty-modal').classList.remove('hidden');
+            sfxPop();
+        }
+
+        function closeQtyModal() {
+            document.getElementById('qty-modal').classList.add('hidden');
+        }
+
+        function adjustCustomQty(dir) {
+            const item = INGREDIENTS[activeIngId];
+            activeCustomVal = Math.max(item.step, Number((activeCustomVal + dir * item.step).toFixed(1)));
+            updateCustomQtyDisplay();
+            sfxPop();
+        }
+
+        function updateCustomQtyDisplay() {
+            const item = INGREDIENTS[activeIngId];
+            document.getElementById('custom-qty-val').textContent = `${activeCustomVal} ${item.unit}`;
+        }
+
+        function confirmCustomQty() {
+            applyIngredient(activeIngId, activeCustomVal);
+        }
+
+        function applyIngredient(ingId, amount) {
+            cupContents[ingId] = amount;
+            closeQtyModal();
+            sfxPop();
+
+            // Shake cup animation
+            const cupEl = document.getElementById('visual-cup');
+            cupEl.classList.remove('animate-shake');
+            void cupEl.offsetWidth;
+            cupEl.classList.add('animate-shake');
+
+            renderCup();
+            switchTab(currentTab);
+        }
+
+        function removeIngredient(ingId) {
+            delete cupContents[ingId];
+            sfxRemove();
+            renderCup();
+            switchTab(currentTab);
+        }
+
+        function clearCup() {
+            cupContents = {};
+            sfxRemove();
+            renderCup();
+            switchTab(currentTab);
+        }
+
+        // ==========================================
+        // 6. VISUAL CUP RENDERER & PILLS
+        // ==========================================
+        function renderCup() {
+            const pillsContainer = document.getElementById('added-pills');
+            const layersContainer = document.getElementById('cup-layers-container');
+            const garnishBadge = document.getElementById('visual-garnish');
+            const iceOverlay = document.getElementById('visual-ice');
+
+            const entries = Object.entries(cupContents);
+            document.getElementById('item-count').textContent = entries.length;
+
+            if (entries.length === 0) {
+                pillsContainer.innerHTML = `<span class="text-xs text-[#9C887B] italic m-auto">Pilih bahan & takaran dari stasiun di bawah...</span>`;
+                layersContainer.innerHTML = '';
+                garnishBadge.classList.add('hidden');
+                iceOverlay.classList.add('hidden');
+                return;
+            }
+
+            // Render removable pills
+            pillsContainer.innerHTML = '';
+            entries.forEach(([id, amt]) => {
+                const item = INGREDIENTS[id];
+                const pill = document.createElement('button');
+                pill.onclick = () => removeIngredient(id);
+                pill.className = 'animate-pop inline-flex items-center gap-1 bg-white border border-[#DFD0B4] hover:border-red-300 hover:bg-red-50 px-2 py-1 rounded-xl text-[11px] font-bold text-[#4A3B32] shadow-2xs';
+                pill.innerHTML = `
+                    <span>${item.icon}</span>
+                    <span>${item.name}: <span class="text-[#536E4D]">${amt}${item.unit}</span></span>
+                    <span class="text-[#B85454] ml-0.5">✕</span>
+                `;
+                pillsContainer.appendChild(pill);
+            });
+
+            // Show ice automatically for cold drinks when liquids are added
+            const isHot = currentOrder && (currentOrder.id.includes('hot') || currentOrder.id === 'artisan_tea');
+            if (!isHot && entries.length >= 2) {
+                iceOverlay.classList.remove('hidden');
+            } else {
+                iceOverlay.classList.add('hidden');
+            }
+
+            // Group visual layers by position: bottom -> middle -> top_liquid -> foam
+            const orderMap = { bottom: 1, middle: 2, top_liquid: 3, foam: 4 };
+            const visualLayers = [];
+            let activeGarnish = null;
+
+            entries.forEach(([id, amt]) => {
+                const item = INGREDIENTS[id];
+                if (item.layer === 'garnish') {
+                    activeGarnish = `${item.icon} ${item.name}`;
+                } else if (orderMap[item.layer]) {
+                    // Calculate proportional visual height
+                    let weight = 14;
+                    if (item.unit === 'ml') weight = Math.min(48, Math.max(12, amt * 0.35));
+                    else if (item.layer === 'foam') weight = 20;
+                    else if (item.layer === 'bottom') weight = 14;
+
+                    visualLayers.push({
+                        order: orderMap[item.layer],
+                        color: item.color,
+                        height: weight
+                    });
+                }
+            });
+
+            if (activeGarnish) {
+                garnishBadge.textContent = activeGarnish;
+                garnishBadge.classList.remove('hidden');
+            } else {
+                garnishBadge.classList.add('hidden');
+            }
+
+            visualLayers.sort((a, b) => a.order - b.order);
+            const totalH = visualLayers.reduce((sum, l) => sum + l.height, 0);
+            const scale = totalH > 100 ? 100 / totalH : 1;
+
+            layersContainer.innerHTML = visualLayers.map(l => `
+                <div class="cup-layer w-full" style="height: ${l.height * scale}%; background-color: ${l.color};"></div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 7. GRADING & FEEDBACK ENGINE
+        // ==========================================
+        function serveDrink() {
+            const target = currentOrder.ingredients;
+            const targetKeys = Object.keys(target);
+            const userKeys = Object.keys(cupContents);
+
+            let matchedCount = 0;
+            let feedbackHtml = '';
+
+            // Check every required ingredient
+            targetKeys.forEach(id => {
+                const item = INGREDIENTS[id];
+                const expected = target[id];
+                const actual = cupContents[id];
+
+                if (actual === undefined) {
+                    feedbackHtml += `
+                        <div class="flex items-center justify-between bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl text-red-800">
+                            <span>❌ Kurang: <b>${item.name}</b></span>
+                            <span class="font-bold">Seharusnya ${expected} ${item.unit}</span>
+                        </div>
+                    `;
+                } else if (actual !== expected) {
+                    feedbackHtml += `
+                        <div class="flex items-center justify-between bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl text-amber-900">
+                            <span>⚠️ Takaran: <b>${item.name}</b> (${actual}${item.unit})</span>
+                            <span class="font-bold">Harusnya ${expected} ${item.unit}</span>
+                        </div>
+                    `;
+                } else {
+                    matchedCount++;
+                    feedbackHtml += `
+                        <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl text-emerald-800">
+                            <span>✅ ${item.name}</span>
+                            <span class="font-bold">${expected} ${item.unit}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            // Check extra wrong ingredients added by user
+            let extraCount = 0;
+            userKeys.forEach(id => {
+                if (target[id] === undefined) {
+                    extraCount++;
+                    const item = INGREDIENTS[id];
+                    feedbackHtml += `
+                        <div class="flex items-center justify-between bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl text-red-800">
+                            <span>🚫 Salah bahan: <b>${item.name}</b></span>
+                            <span class="font-bold">Tidak dipakai</span>
+                        </div>
+                    `;
+                }
+            });
+
+            const isPerfect = (matchedCount === targetKeys.length) && (extraCount === 0);
+            const accuracy = Math.max(0, Math.round(((matchedCount - extraCount * 0.5) / targetKeys.length) * 100));
+
+            const emojiEl = document.getElementById('result-emoji');
+            const titleEl = document.getElementById('result-title');
+            const subEl = document.getElementById('result-subtitle');
+            const retryBtn = document.getElementById('retry-btn');
+
+            if (isPerfect) {
+                sfxSuccess();
+                streak++;
+                const earned = 100 + (streak * 20);
+                score += earned;
+                emojiEl.textContent = '🌟';
+                titleEl.textContent = 'PERFECT! 100%';
+                titleEl.className = 'font-cute font-bold text-2xl text-[#536E4D]';
+                subEl.textContent = `Luar biasa! +${earned} Poin (Streak ${streak}x 🔥)`;
+                retryBtn.classList.add('hidden');
+            } else {
+                sfxError();
+                streak = 0;
+                const earned = Math.round(accuracy * 0.5);
+                score += earned;
+                emojiEl.textContent = accuracy >= 60 ? '😅' : '💦';
+                titleEl.textContent = accuracy >= 60 ? `NYARIS! (${accuracy}%)` : `MASIH MELESET (${accuracy}%)`;
+                titleEl.className = 'font-cute font-bold text-2xl text-[#B85454]';
+                subEl.textContent = `Cek koreksi takaran di bawah ya! (+${earned} Poin)`;
+                retryBtn.classList.remove('hidden');
+            }
+
+            updateStats();
+            document.getElementById('result-breakdown').innerHTML = feedbackHtml;
+            document.getElementById('result-modal').classList.remove('hidden');
+        }
+
+        function updateStats() {
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('streak-display').textContent = streak;
+        }
+
+        // ==========================================
+        // 8. RECIPE CHEAT SHEET MODAL
+        // ==========================================
+        function openRecipeBook() {
+            renderRecipeBook();
+            document.getElementById('recipe-modal').classList.remove('hidden');
+            sfxPop();
+        }
+
+        function closeRecipeBook() {
+            document.getElementById('recipe-modal').classList.add('hidden');
+        }
+
+        function renderRecipeBook() {
+            const q = document.getElementById('recipe-search').value.toLowerCase().trim();
+            const container = document.getElementById('recipe-list');
+
+            const filtered = RECIPES.filter(r =>
+                r.name.toLowerCase().includes(q) ||
+                r.badge.toLowerCase().includes(q) ||
+                r.hint.toLowerCase().includes(q)
+            );
+
+            container.innerHTML = filtered.map(r => {
+                const ingList = Object.entries(r.ingredients).map(([id, amt]) => {
+                    const item = INGREDIENTS[id];
+                    return `<span class="inline-block bg-white border border-[#EADDC4] px-2 py-0.5 rounded-lg mr-1 mb-1">${item.icon} ${item.name} <b>${amt}${item.unit}</b></span>`;
+                }).join('');
+
+                return `
+                    <div class="bg-[#F7F1E3] border border-[#EADDC4] rounded-2xl p-3">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-cute font-bold text-sm text-[#4A3B32]">${r.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E3EDE0] text-[#536E4D]">${r.glass}</span>
+                        </div>
+                        <div class="mt-1.5">${ingList}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
